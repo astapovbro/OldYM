@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- locale | keyboardHidden | orientation | screenLayout | screenSize | smallestScreenSize.
+         An integer resource keeps the newer flag bits available with API 5's aapt framework. -->
+    <integer name="activity_config_changes">3492</integer>
+</resources>

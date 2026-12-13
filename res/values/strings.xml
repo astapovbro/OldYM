@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">OldYM</string>
     <string name="ui_001" formatted="false">Моя музыка</string>
@@ -24,16 +24,16 @@
     <string name="ui_011" formatted="false">Плейлисты</string>
     <string name="ui_012" formatted="false">Твои подборки и сохранённые плейлисты</string>
     <string name="ui_013" formatted="false">Скачанные треки</string>
-    <string name="ui_014" formatted="false">  треков · доступны без интернета</string>
+    <string name="ui_014">Треков офлайн: %1$d</string>
     <string name="ui_015" formatted="false">Сейчас играет</string>
     <string name="ui_016" formatted="false">Открыть плеер</string>
     <string name="ui_017" formatted="false">Войти в аккаунт</string>
     <string name="ui_018" formatted="false">Вход по коду или токену</string>
     <string name="ui_019" formatted="false">Управление аккаунтом</string>
-    <string name="ui_020" formatted="false"></string>
+    <string name="ui_020" formatted="false" />
     <string name="ui_021" formatted="false">Свои и сохранённые</string>
     <string name="ui_022" formatted="false">Плейлист</string>
-    <string name="ui_023" formatted="false"> треков</string>
+    <string name="ui_023">Треков: %1$d</string>
     <string name="ui_024" formatted="false">Плейлистов пока нет</string>
     <string name="ui_025" formatted="false">Скачанных треков пока нет. Открой список музыки и нажми «⋮» возле трека.</string>
     <string name="ui_026" formatted="false">В этом списке пока нет треков.</string>
@@ -43,8 +43,7 @@
     <string name="ui_030" formatted="false">Воспроизвести</string>
     <string name="ui_031" formatted="false">Удалить скачанный файл</string>
     <string name="ui_032" formatted="false">Скачать для офлайна</string>
-    <string name="ui_033" formatted="false">Скачать </string>
-    <string name="ui_034" formatted="false"> треков?</string>
+    <string name="ui_033">Скачать треки (%1$d)?</string>
     <string name="ui_035" formatted="false">Потребуется место на карте памяти и интернет. Не закрывай приложение до завершения загрузки.</string>
     <string name="ui_036" formatted="false">Скачать</string>
     <string name="ui_037" formatted="false">Отмена</string>
@@ -60,7 +59,7 @@
     <string name="ui_047" formatted="false">Найти</string>
     <string name="ui_048" formatted="false">Введи название трека или имя исполнителя.</string>
     <string name="ui_049" formatted="false">Поиск: </string>
-    <string name="ui_050" formatted="false">OldYM 1.1</string>
+    <string name="ui_050">OldYM 1.2</string>
     <string name="ui_051" formatted="false">Подтвердить вход на сайте Яндекса</string>
     <string name="ui_052" formatted="false">Проверить HTTPS</string>
     <string name="ui_053" formatted="false">Проверка TLS 1.2 и сертификатов</string>
@@ -94,9 +93,9 @@
     <string name="ui_081" formatted="false">Проверь токен: вставь только его значение</string>
     <string name="ui_082" formatted="false">Остановить плеер</string>
     <string name="likes_more">Ещё 20 треков</string>
-    <string name="search_more">Загрузить ещё 20 треков</string>
+    <string name="search_more">Загрузить ещё 20</string>
     <string name="search_loading">Загрузка…</string>
-    <string name="search_end">Больше треков не найдено.</string>
+    <string name="search_end">Больше результатов нет</string>
     <string name="search_duplicates">Эта страница не добавила новых треков.</string>
     <string name="download_loaded_only">Будут скачаны только уже загруженные строки списка.</string>
     <string name="crash_title">Журнал предыдущего вылета</string>
@@ -109,4 +108,30 @@
     <string name="ui_088">Ввести токен вручную</string>
     <string name="ui_089">Позже — только скачанное</string>
     <string name="ui_090">Android 2.0+ · неофициальный клиент, нужен аккаунт с подпиской</string>
+    <string name="theme_title">Тема оформления</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="language_title">Язык интерфейса</string>
+    <string name="language_system">Как в системе</string>
+    <string name="player_idle">Ничего не играет</string>
+    <string name="player_preparing">Подготовка трека…</string>
+    <string name="player_signin">Сначала войди в аккаунт</string>
+    <string name="player_buffering">Буферизация: %1$d КБ</string>
+    <string name="player_buffer_error">Не удалось сохранить буфер</string>
+    <string name="player_file_error">Не удалось воспроизвести файл (%1$d, %2$d)</string>
+    <string name="player_error">Ошибка воспроизведения</string>
+    <string name="player_paused">Пауза</string>
+    <string name="player_stopped">Остановлено</string>
+    <string name="track_untitled">Без названия</string>
+    <string name="track_unknown_artist">Неизвестный исполнитель</string>
+    <string name="generic_error">Не удалось завершить операцию. Попробуй ещё раз.</string>
+    <string name="wave_end">Больше треков нет</string>
+    <string name="wave_no_new">Новых треков нет</string>
+    <string name="wave_more">Загрузить ещё 5</string>
+    <string name="player_wave_loading">Загружаю продолжение «Моей волны»…</string>
+    <string name="player_search_loading">Загружаю продолжение поиска…</string>
+    <string name="player_search_next_error">Не удалось загрузить продолжение поиска</string>
+    <string name="player_wave_next_error">Не удалось загрузить продолжение «Моей волны»</string>
+    <string name="player_wave_end">В «Моей волне» пока нет новых треков</string>
+    <string name="player_unavailable">Плеер недоступен</string>
 </resources>

@@ -98,8 +98,9 @@ final class SystemMediaControls {
             ).invoke(remote, new Object[] { Boolean.TRUE });
 
             if (track != null) {
-                putString(editor, editorClass, "METADATA_KEY_TITLE", track.title);
-                putString(editor, editorClass, "METADATA_KEY_ARTIST", track.artist);
+                UiPrefs.Strings strings = new UiPrefs.Strings(context);
+                putString(editor, editorClass, "METADATA_KEY_TITLE", track.titleValue(strings));
+                putString(editor, editorClass, "METADATA_KEY_ARTIST", track.artistValue(strings));
                 putLong(editor, editorClass, "METADATA_KEY_DURATION", track.duration);
             }
 

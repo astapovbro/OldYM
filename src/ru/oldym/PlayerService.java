@@ -43,7 +43,38 @@ public class PlayerService extends Service {
     private boolean foregroundActive;
     private boolean mediaStopped = true;
 
-    public volatile String message = "Ничего не играет";
+    private volatile UiFailure status = new UiFailure(R.string.player_idle);
+
+    String statusText(UiPrefs.Strings strings){
+        UiFailure current = status;
+        return current == null ? "" : current.message(strings);
+    }
+
+    boolean hasPlaybackStatus(){
+        UiFailure current = status;
+        if(current == null) return false;
+        switch(current.resourceId()){
+            case R.string.player_buffering:
+            case R.string.player_wave_loading:
+            case R.string.player_search_loading:
+            case R.string.player_wave_next_error:
+            case R.string.player_search_next_error:
+            case R.string.player_wave_end:
+            case R.string.search_end:
+            case R.string.player_signin:
+            case R.string.player_buffer_error:
+            case R.string.player_file_error:
+            case R.string.player_error:
+            case R.string.player_unavailable:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    void refreshNotificationLanguage(){
+        updateNotification(current());
+    }
     public volatile boolean loading;
     public Runnable changed;
 
@@ -93,8 +124,9 @@ public class PlayerService extends Service {
     private void updateNotification(Api.Track track){
         if(!foregroundActive) return;
 
-        String title = track == null ? "OldYM" : track.title;
-        String artist = track == null ? "" : track.artist;
+        UiPrefs.Strings strings = new UiPrefs.Strings(this);
+        String title = track == null ? "OldYM" : track.titleValue(strings);
+        String artist = track == null ? "" : track.artistValue(strings);
         Notification notification = new Notification(
             android.R.drawable.ic_media_play, title, System.currentTimeMillis()
         );
@@ -104,11 +136,11 @@ public class PlayerService extends Service {
         view.setImageViewResource(R.id.player_notification_icon, R.drawable.icon);
         view.setTextViewText(R.id.player_notification_title, title);
         view.setTextViewText(R.id.player_notification_artist, artist);
-        view.setTextViewText(R.id.player_notification_previous, "|<");
-        view.setTextViewText(
-            R.id.player_notification_toggle, isPlaying() ? "||" : ">"
+        view.setImageViewResource(R.id.player_notification_previous, R.drawable.notif_prev);
+        view.setImageViewResource(
+            R.id.player_notification_toggle, isPlaying() ? R.drawable.notif_pause : R.drawable.notif_play
         );
-        view.setTextViewText(R.id.player_notification_next, ">|");
+        view.setImageViewResource(R.id.player_notification_next, R.drawable.notif_next);
         view.setOnClickPendingIntent(
             R.id.player_notification_previous,
             serviceAction(SystemMediaControls.ACTION_PREVIOUS, 4102)
@@ -196,7 +228,7 @@ public class PlayerService extends Service {
         release();
         loading = true;
         mediaStopped = false;
-        message = "Подготовка трека…";
+        status = new UiFailure(R.string.player_preparing);
         foreground(track);
         notifyChange();
 
@@ -212,7 +244,7 @@ public class PlayerService extends Service {
                         String token = getSharedPreferences("account",0)
                             .getString("token", "");
                         if(token.length() == 0)
-                            throw new IOException("Сначала войди в аккаунт");
+                            throw new UiFailure(R.string.player_signin);
                         Net.init(getAssets().open("roots.pem"));
                         final String address = new Api(token).audio(track);
                         Net.download(address, part, new Net.Progress(){
@@ -221,7 +253,7 @@ public class PlayerService extends Service {
                             public void update(long bytes){
                                 if(bytes - last > 262144){
                                     last = bytes;
-                                    message = "Буферизация: " + (bytes / 1024) + " КБ";
+                                    status = new UiFailure(R.string.player_buffering, bytes / 1024);
                                     notifyChange();
                                 }
                             }
@@ -229,7 +261,7 @@ public class PlayerService extends Service {
                         if(generation != ticket){part.delete();return;}
                         cache.delete();
                         if(!part.renameTo(cache))
-                            throw new IOException("Не удалось сохранить буфер");
+                            throw new UiFailure(R.string.player_buffer_error);
                         audio = cache;
                     }
 
@@ -253,7 +285,7 @@ public class PlayerService extends Service {
                                         public void onPrepared(MediaPlayer mp){
                                             if(generation != ticket) return;
                                             loading = false;
-                                            message = "";
+                                            status = null;
                                             mp.start();
                                             notifyChange();
                                         }
@@ -267,19 +299,19 @@ public class PlayerService extends Service {
                                 player.setOnErrorListener(
                                     new MediaPlayer.OnErrorListener(){
                                         public boolean onError(MediaPlayer mp,int a,int b){
-                                            fail("Не удалось воспроизвести файл ("+a+", "+b+")");
+                                            fail(new UiFailure(R.string.player_file_error,a,b));
                                             return true;
                                         }
                                     }
                                 );
                                 player.prepareAsync();
-                            }catch(Exception e){fail(e.getMessage());}
+                            }catch(Exception e){fail(e);}
                         }
                     });
                 }catch(final Exception e){
                     handler.post(new Runnable(){
                         public void run(){
-                            if(generation == ticket) fail(e.getMessage());
+                            if(generation == ticket) fail(e);
                         }
                     });
                 }
@@ -287,10 +319,11 @@ public class PlayerService extends Service {
         });
     }
 
-    private void fail(String text){
+    private void fail(Exception error){
         loading = false;
         mediaStopped = true;
-        message = text == null ? "Ошибка воспроизведения" : text;
+        if(!(error instanceof UiFailure)) android.util.Log.w("OldYM","Playback failed",error);
+        status = error instanceof UiFailure ? (UiFailure) error : new UiFailure(R.string.player_error);
         release();
         foregroundActive = false;
         stopForeground(true);
@@ -306,12 +339,12 @@ public class PlayerService extends Service {
             maybeLoadMoreSearch();
         }else if(waveQueue && !waveFinished){
             waitingForWave = true;
-            message = "Загружаю продолжение «Моей волны»…";
+            status = new UiFailure(R.string.player_wave_loading);
             notifyChange();
             requestMoreWave();
         }else if(searchQueue && !searchFinished){
             waitingForSearch = true;
-            message = "Загружаю продолжение поиска…";
+            status = new UiFailure(R.string.player_search_loading);
             notifyChange();
             requestMoreSearch();
         }else{
@@ -353,7 +386,7 @@ public class PlayerService extends Service {
                 Exception failure = null;
                 try{
                     if(token.length() == 0)
-                        throw new IOException("Сначала войди в аккаунт");
+                        throw new UiFailure(R.string.player_signin);
                     Net.init(getAssets().open("roots.pem"));
                     received = new Api(token).search(query, requestedPage);
                 }catch(Exception e){failure = e;}
@@ -365,14 +398,14 @@ public class PlayerService extends Service {
                         if(session != searchSession || !searchQueue) return;
                         searchLoading = false;
                         if(problem != null){
-                            message = "Не удалось загрузить продолжение поиска";
+                            status = new UiFailure(R.string.player_search_next_error);
                             waitingForSearch = false;
                             notifyChange();
                             return;
                         }
                         if(tracks == null || tracks.isEmpty()){
                             searchFinished = true;
-                            finishSearchIfWaiting("Больше результатов поиска нет");
+                            finishSearchIfWaiting(R.string.search_end);
                             return;
                         }
 
@@ -389,7 +422,7 @@ public class PlayerService extends Service {
                         searchPage = requestedPage;
                         if(added == 0){
                             searchFinished = true;
-                            finishSearchIfWaiting("Больше результатов поиска нет");
+                            finishSearchIfWaiting(R.string.search_end);
                             return;
                         }
                         if(waitingForSearch && index + 1 < queue.size()){
@@ -406,12 +439,12 @@ public class PlayerService extends Service {
         });
     }
 
-    private void finishSearchIfWaiting(String text){
+    private void finishSearchIfWaiting(int resource){
         if(waitingForSearch){
             waitingForSearch = false;
             loading = false;
             mediaStopped = true;
-            message = text;
+            status = new UiFailure(resource);
             release();
             foregroundActive = false;
             stopForeground(true);
@@ -440,7 +473,7 @@ public class PlayerService extends Service {
                 Exception failure = null;
                 try{
                     if(token.length() == 0)
-                        throw new IOException("Сначала войди в аккаунт");
+                        throw new UiFailure(R.string.player_signin);
                     Net.init(getAssets().open("roots.pem"));
                     received = new Api(token).myWave(cursor);
                 }catch(Exception e){failure = e;}
@@ -452,14 +485,14 @@ public class PlayerService extends Service {
                         if(session != waveSession || !waveQueue) return;
                         waveLoading = false;
                         if(problem != null){
-                            message = "Не удалось загрузить продолжение «Моей волны»";
+                            status = new UiFailure(R.string.player_wave_next_error);
                             waitingForWave = false;
                             notifyChange();
                             return;
                         }
                         if(tracks == null || tracks.isEmpty()){
                             waveFinished = true;
-                            finishWaveIfWaiting("В «Моей волне» пока нет новых треков");
+                            finishWaveIfWaiting(R.string.player_wave_end);
                             return;
                         }
                         int added = 0;
@@ -477,7 +510,7 @@ public class PlayerService extends Service {
                         waveCursorId = lastId;
                         if(added == 0){
                             waveFinished = true;
-                            finishWaveIfWaiting("Новых треков в «Моей волне» нет");
+                            finishWaveIfWaiting(R.string.player_wave_end);
                             return;
                         }
                         if(waitingForWave && index + 1 < queue.size()){
@@ -494,12 +527,12 @@ public class PlayerService extends Service {
         });
     }
 
-    private void finishWaveIfWaiting(String text){
+    private void finishWaveIfWaiting(int resource){
         if(waitingForWave){
             waitingForWave = false;
             loading = false;
             mediaStopped = true;
-            message = text;
+            status = new UiFailure(resource);
             release();
             foregroundActive = false;
             stopForeground(true);
@@ -515,14 +548,14 @@ public class PlayerService extends Service {
             if(player == null || loading) return;
             if(player.isPlaying()){
                 player.pause();
-                message = "Пауза";
+                status = new UiFailure(R.string.player_paused);
             }else{
                 player.start();
-                message = "";
+                status = null;
             }
             notifyChange();
         }catch(IllegalStateException e){
-            fail("Плеер недоступен");
+            fail(new UiFailure(R.string.player_unavailable));
         }
     }
 
@@ -562,7 +595,7 @@ public class PlayerService extends Service {
         loading = false;
         mediaStopped = true;
         release();
-        message = "Остановлено";
+        status = new UiFailure(R.string.player_stopped);
         foregroundActive = false;
         stopForeground(true);
         if(mediaControls != null) mediaControls.update(null, false, false);

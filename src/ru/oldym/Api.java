@@ -23,12 +23,14 @@ public final class Api {
         public String id,title,artist,cover;
         public int duration;
         public JSONObject json;
+        String titleValue(UiPrefs.Strings translations){return title.length()==0?translations.text(R.string.track_untitled):title;}
+        String artistValue(UiPrefs.Strings translations){return artist.length()==0?translations.text(R.string.track_unknown_artist):artist;}
         public Track(JSONObject j) throws Exception {
             JSONObject full=j.optJSONObject("track");if(full!=null)j=full;
-            json=j;id=j.getString("id");title=j.optString("title","Без названия");duration=j.optInt("durationMs",0);
+            json=j;id=j.getString("id");title=j.optString("title","");duration=j.optInt("durationMs",0);
             JSONArray artists=j.optJSONArray("artists");StringBuilder b=new StringBuilder();
             if(artists!=null)for(int i=0;i<artists.length();i++) {if(i>0)b.append(", ");b.append(artists.getJSONObject(i).optString("name"));}
-            artist=b.length()>0?b.toString():"Неизвестный исполнитель";cover=j.optString("coverUri","");
+            artist=b.length()>0?b.toString():"";cover=j.optString("coverUri","");
         }
         public String key() {return id.replaceAll("[^A-Za-z0-9_-]","_");}
         public String coverUrl(int size) {
